@@ -2,6 +2,17 @@
 
 Welcome to the official documentation for the **Offline AI Assistant**. This is a completely self-contained AI chat application that runs 100% on your local hardware. No internet connection is required to generate responses, and no data is ever sent to third-party servers.
 
+## 🎯 Problem Statement & Motivation
+
+Cloud-based AI solutions (like ChatGPT) are incredibly powerful, but they fall short for certain critical enterprise use cases. This system was built to address four massive problem statements:
+
+1. **Strict Privacy Regulations:** Many companies deal with highly sensitive data (healthcare, legal, proprietary code) that legally cannot be sent to third-party cloud servers (OpenAI, Anthropic). This system runs 100% locally; no data ever leaves the machine.
+2. **Latency Requirements:** Relying on cloud APIs introduces network round-trips, which can cause unacceptable latency for real-time applications. By running locally, inference starts instantly.
+3. **Cost Constraints at Scale:** Paying per-token for API usage scales linearly with usage. A localized model has a fixed hardware cost, making it infinitely cheaper for high-volume enterprise usage.
+4. **Network Reliability:** Local environments (or remote locations) may have spotty or non-existent internet connections. This offline system guarantees 100% uptime regardless of internet status.
+
+---
+
 ## 🌟 Core Features
 - **Privacy First:** Fully offline execution.
 - **RAG (Retrieval-Augmented Generation):** Upload your own PDF documents and chat with them in real-time.
@@ -26,17 +37,21 @@ This application is built using a modern, decoupled architecture:
 
 ---
 
-## 🏗️ System Architecture
+## 🏗️ System Architecture & How We Built It
 
-When you interact with the Assistant, data flows securely through four distinct layers entirely on your machine.
+We engineered this system from the ground up to solve the constraints of local hardware (specifically, optimizing it to run on just 8GB of RAM). 
 
 ![Architecture Diagram](./architecture.png)
 
+### The Step-by-Step Flow
 1. **The Request:** You type a message or upload a PDF in the React UI.
 2. **The Gateway:** The message is sent to the FastAPI backend.
 3. **Context Assembly:** FastAPI fetches your chat history from SQLite and searches for relevant PDF excerpts in ChromaDB.
 4. **Generation:** The context and your message are combined into a prompt and sent to Ollama, which runs the `phi3` model to generate the answer.
 5. **The Stream:** The AI's response is streamed word-by-word back through FastAPI directly to your screen.
+
+### The Optimization Strategy
+To make this heavy pipeline run on consumer hardware, we dropped standard heavy models (like Mistral) and implemented Microsoft's `Phi-3` via Ollama. We decoupled the front-end stream from the database writes using async Python, ensuring that the UI never freezes while the backend is processing vectors.
 
 ---
 
